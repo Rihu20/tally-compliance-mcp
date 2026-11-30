@@ -1,0 +1,17 @@
+MCP server 'tally-compliance' over stdio - 14 tools
+Tally: TallyPrime Mock 5.0 | company: Patmon Industries Pvt Ltd | books from 2025-04-01
+
+HEALTH REPORT  Patmon Industries Pvt Ltd  2025-10-01 to 2025-10-31
+Score 0/100  grade D   HIGH 14  MEDIUM 5  LOW 5
+  Party GSTIN / PAN                              H 2 M 2 L 3  e.g. Invalid GSTIN 27AAPFU0939F1ZX: Check digit mismatch: expected 'V', found 'X'
+  IGST vs CGST+SGST                              H 2 M 0 L 0  e.g. IGST charged but supplier state 27 = place of supply 27 (intra-state)
+  12%/28% used on/after 2025-09-22               H 1 M 0 L 0  e.g. 12% GST on a voucher dated on/after 22-09-2025 (GST 2.0)
+  HSN codes (need 6+ digits for AATO Rs 12 crore H 2 M 1 L 0  e.g. Stock item has no HSN code
+  TDS not deducted / short deducted              H 1 M 1 L 0  e.g. No TDS deducted under 194C (194C) - FY-to-date payments 108000.00 crossed the threshold
+  Cash payments (40A(3)) and cash receipts (269S H 2 M 0 L 0  e.g. Cash paid to Ramesh Transport on 03-10-2025 totals 13000.00 (> Rs 10000 per day)
+  MSME payables beyond 15/45 days (Sec 43B(h))   H 2 M 0 L 0  e.g. MSME bill KS/101 outstanding 31 days (limit 15 days; due by 15-10-2025)
+  Duplicate vouchers                             H 1 M 1 L 0  e.g. Supplier invoice KS/101 from Kumar Suppliers entered 2 times (PV-001, PV-002)
+  Negative cash and reversed party balances      H 1 M 0 L 2  e.g. Cash balance negative on 03-10-2025; lowest -3000.00 on 03-10-2025
+
+Excel: C:\Users\USER\AppData\Local\Temp\tally-compliance-demo\health_report_Patmon_Industries_Pvt_Ltd_20251001_20251031.xlsx
+Tally requests made: 12 | write requests sent to Tally: 0

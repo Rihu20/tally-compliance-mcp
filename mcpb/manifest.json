@@ -1,0 +1,60 @@
+{
+  "manifest_version": "0.2",
+  "name": "tally-compliance-mcp",
+  "display_name": "Tally Compliance Check",
+  "version": "0.1.0",
+  "description": "Pre-filing compliance health check for TallyPrime books, inside Claude (read-only).",
+  "long_description": "Connects Claude to TallyPrime on this computer (XML port, default 127.0.0.1:9000) and runs read-only GST, TDS and income-tax checks: party GSTIN/PAN, IGST vs CGST+SGST, old 12%/28% rates after GST 2.0, HSN digits, missed TDS, cash payments (40A(3), 269ST), MSME 43B(h), duplicates, negative balances, GSTR-2B reconciliation, GSTR-1 JSON, due dates and a scored health report in Excel. It never writes to Tally. Findings are pointers for a professional to verify, not legal advice.",
+  "author": {"name": "Himanshu Dhyani", "url": "https://github.com/Rihu20"},
+  "repository": {"type": "git", "url": "https://github.com/Rihu20/tally-compliance-mcp"},
+  "homepage": "https://github.com/Rihu20/tally-compliance-mcp",
+  "license": "MIT",
+  "keywords": ["tally", "tallyprime", "gst", "tds", "compliance", "india", "accounting"],
+  "server": {
+    "type": "python",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "python",
+      "args": ["${__dirname}/server/main.py"],
+      "env": {
+        "PYTHONPATH": "${__dirname}/server/lib",
+        "TALLY_HOST": "${user_config.tally_host}",
+        "TALLY_PORT": "${user_config.tally_port}",
+        "TALLY_COMPANY": "${user_config.company}",
+        "COMPANY_GSTIN": "${user_config.gstin}",
+        "COMPANY_AATO_CRORE": "${user_config.aato_crore}",
+        "TALLY_COMPLIANCE_CONFIG": "${user_config.config_file}",
+        "TALLY_COMPLIANCE_OUTPUT": "${user_config.output_folder}"
+      }
+    }
+  },
+  "tools": [
+    {"name": "tally_status", "description": "Is TallyPrime reachable? Open companies, version, books period."},
+    {"name": "check_party_gstins", "description": "Invalid/missing GSTIN or PAN; GSTIN state vs ledger state."},
+    {"name": "check_gst_tax_type", "description": "IGST on intra-state or CGST+SGST on inter-state supplies."},
+    {"name": "check_old_gst_rates", "description": "12%/28% used on vouchers dated on/after 22-09-2025."},
+    {"name": "check_hsn", "description": "Missing or short HSN codes for your turnover."},
+    {"name": "check_tds_missed", "description": "Parties above TDS thresholds with no or short TDS."},
+    {"name": "check_cash_payments", "description": "Cash payments over Rs 10,000/day (40A(3)); receipts of Rs 2 lakh+ (269ST)."},
+    {"name": "check_msme_43bh", "description": "MSME bills unpaid beyond 15/45 days (43B(h))."},
+    {"name": "check_duplicates", "description": "Duplicate supplier invoices and same amount/date/party vouchers."},
+    {"name": "check_negative_balances", "description": "Negative cash; debtors in credit; creditors in debit."},
+    {"name": "reconcile_2b", "description": "Tally purchases vs a GSTR-2B JSON file, with Excel report."},
+    {"name": "build_gstr1", "description": "GSTR-1 JSON from Tally sales for a month, with error report."},
+    {"name": "upcoming_due_dates", "description": "Filing due dates in the next N days."},
+    {"name": "health_report", "description": "All checks, a 0-100 score and an Excel workbook."}
+  ],
+  "user_config": {
+    "tally_host": {"type": "string", "title": "Tally host", "description": "Usually 127.0.0.1", "default": "127.0.0.1", "required": false},
+    "tally_port": {"type": "number", "title": "Tally XML port", "description": "F1 > Settings > Connectivity", "default": 9000, "required": false},
+    "company": {"type": "string", "title": "Company name", "description": "Leave empty to use the first open company", "default": "", "required": false},
+    "gstin": {"type": "string", "title": "Your GSTIN", "description": "Needed for GSTR-1 and IGST/CGST checks", "default": "", "required": false},
+    "aato_crore": {"type": "number", "title": "Aggregate annual turnover (Rs crore)", "description": "Decides 4 or 6 digit HSN", "default": 0, "required": false},
+    "config_file": {"type": "file", "title": "config.yaml (optional)", "description": "TDS ledger mapping, MSME parties etc.", "required": false},
+    "output_folder": {"type": "directory", "title": "Output folder", "description": "Where Excel/JSON reports are written", "required": false}
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": {"python": ">=3.10"}
+  }
+}

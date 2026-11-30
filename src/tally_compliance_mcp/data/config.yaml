@@ -1,0 +1,119 @@
+# Default configuration for tally-compliance-mcp.
+#
+# Copy this file, edit it, and point the server to it with the environment variable
+# TALLY_COMPLIANCE_CONFIG=C:\path\to\config.yaml (your file is merged over these defaults).
+#
+# RULE: every legal threshold / rate below has a "source" and "last_verified". Nothing
+# legal is hard-coded in Python. GST rates, HSN digit rules and TDS rates/thresholds
+# come from the engine packages' own data files (gst-calc-india, hsn-sac-india,
+# tds-calc-india), which also carry sources.
+
+tally:
+  host: 127.0.0.1          # 127.0.0.1, not "localhost" (Windows IPv6 delay)
+  port: 9000
+  company: ""              # empty = first company open in Tally
+  timeout_seconds: 30
+  retries: 2
+
+company:
+  gstin: ""                # your GSTIN; needed for build_gstr1 and GST tax-type checks
+  state_code: ""           # GST state code (e.g. "27"); defaults to the first 2 digits of gstin
+  fy: ""                   # e.g. "2025-26"; empty = FY of today's date
+  aato_crore: 0            # aggregate annual turnover in Rs crore (HSN digit rule, 30-day rules)
+
+output_folder: ""          # where Excel/JSON files are written; empty = ./tally-compliance-output
+
+# How ledgers are recognised. Group names are matched including sub-groups.
+ledgers:
+  debtor_groups: ["Sundry Debtors"]
+  creditor_groups: ["Sundry Creditors"]
+  cash_groups: ["Cash-in-Hand"]
+  bank_groups: ["Bank Accounts", "Bank OD A/c"]
+  sales_groups: ["Sales Accounts"]
+  purchase_groups: ["Purchase Accounts"]
+  expense_groups: ["Direct Expenses", "Indirect Expenses", "Purchase Accounts"]
+  tax_name_patterns:       # case-insensitive substrings of ledger names
+    igst: ["IGST"]
+    cgst: ["CGST"]
+    sgst: ["SGST", "UTGST"]
+    cess: ["CESS"]
+    tds: ["TDS"]
+
+# ---------------------------------------------------------------- GST rules
+gst:
+  gst_2_0:
+    effective_from: "2025-09-22"
+    removed_rates: [12, 28]
+    source: "Notification 9/2025-Central Tax (Rate) dated 17-Sep-2025 (GST 2.0 rate rationalisation)"
+    last_verified: "2026-11-27"
+  standard_rates: [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40]
+  standard_rates_source: "GST rate notifications as summarised in gst-calc-india data/gst_config.json"
+  rate_tolerance_percent: 0.5   # derived voucher rate is matched to the nearest standard rate within this
+  missing_gstin_severity: LOW   # parties with no GSTIN may be unregistered (B2C); flagged for review only
+
+hsn:
+  # Required digits come from hsn-sac-india data/config.json (Notification 78/2020-CT), using company.aato_crore.
+  source: "Notification 78/2020-Central Tax; hsn-sac-india data/config.json"
+  last_verified: "2026-11-27"
+
+# ---------------------------------------------------------------- TDS rules
+tds:
+  # Rates and thresholds come from tds-calc-india (tds_rules_<FY>.json, with sources).
+  # Map YOUR expense ledgers to TDS sections. Ledgers that receive party payments but are
+  # not mapped are LISTED by check_tds_missed - the tool never guesses a section.
+  ledger_sections: {}
+  #   Freight Charges: "194C"
+  #   Professional Fees: "194J_PROF"
+  #   Rent: "194I_LB"
+  #   Commission: "194H"
+  #   Purchase: "194Q"           # only if your turnover > Rs 10 crore (see buyer_turnover_above_10cr)
+  #   Partner Remuneration: "194T"
+  #   Interest on Loan: "194A_OTHERS"
+  # TDS ledgers -> section. Ledgers matching tax_name_patterns.tds but not listed here are
+  # assigned by a section number in their name (e.g. "TDS Payable - 194J").
+  tds_ledger_sections: {}
+  buyer_turnover_above_10cr: false   # 194Q applies only to buyers above Rs 10 crore turnover
+  buyer_turnover_source: "Sec 194Q Income-tax Act 1961 (turnover > Rs 10 crore in the preceding FY)"
+  tolerance_rupees: 1
+
+# ---------------------------------------------------------- Income-tax rules
+cash_40A3:
+  limit_per_person_per_day: 10000
+  transporter_limit: 35000
+  transporter_parties: []      # parties plying/hiring/leasing goods carriages (higher limit)
+  source: "Sec 40A(3) Income-tax Act 1961 read with Rule 6DD; Rs 35,000 for goods-carriage operators"
+  last_verified: "2026-11-27"
+  note: "From 01-Apr-2026 the Income-tax Act, 2025 applies; equivalent section to be verified"
+
+cash_269ST:
+  limit: 200000                # receipt of Rs 2,00,000 OR MORE in cash is prohibited
+  source: "Sec 269ST Income-tax Act 1961 (per person per day / per transaction / per event)"
+  last_verified: "2026-11-27"
+  note: "Penalty Sec 271DA (equal to the amount). New-Act equivalent to be verified"
+
+msme_43bh:
+  max_days_with_agreement: 45
+  max_days_without_agreement: 15
+  source: "Sec 43B(h) Income-tax Act 1961 read with Sec 15 MSMED Act 2006 (from AY 2024-25)"
+  last_verified: "2026-11-27"
+  # Parties registered as micro/small enterprises (Udyam). Medium enterprises are not covered.
+  parties: []
+  #   - {name: "Kumar Suppliers", agreement: false}
+  #   - {name: "Steel Works", agreement: true, agreed_days: 30}
+
+# -------------------------------------------------------------- reply size
+reply:
+  # Findings listed per tool reply (the rest are counted; health_report's Excel has all of them).
+  # Very large single messages can stall the stdio transport on Windows, so keep this modest.
+  max_findings: 40
+
+# ------------------------------------------------------------- health score
+scoring:
+  weights: {HIGH: 10, MEDIUM: 4, LOW: 1}
+  max_score: 100
+  grades: [[90, "A"], [75, "B"], [50, "C"], [0, "D"]]
+
+educational_mode:
+  allowed_days: [1, 2, 31]
+  source: "TallyPrime Help - Educational mode allows vouchers only on the 1st, 2nd and 31st of a month"
+  last_verified: "2026-11-27"

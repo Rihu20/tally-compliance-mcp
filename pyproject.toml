@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tally-compliance-mcp"
+version = "0.1.0"
+description = "Pre-filing compliance health check for TallyPrime books, inside Claude. A read-only MCP server for GST, TDS and income-tax checks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Himanshu Dhyani" }]
+keywords = ["mcp", "tally", "tallyprime", "gst", "tds", "compliance", "india", "claude", "accounting"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+# The engine packages are not on PyPI yet, so they are installed from GitHub.
+# Once published, switch each line to its PyPI name, e.g. "tallypy>=0.1".
+dependencies = [
+    "mcp>=1.10,<2",
+    "PyYAML>=5.4",
+    "openpyxl>=3.0",
+    "tallypy @ git+https://github.com/Rihu20/tallypy",
+    "indian-tax-ids @ git+https://github.com/Rihu20/indian-tax-ids",
+    "gst-calc-india @ git+https://github.com/Rihu20/gst-calc-india",
+    "hsn-sac-india @ git+https://github.com/Rihu20/hsn-sac-india",
+    "tds-calc-india @ git+https://github.com/Rihu20/tds-calc-india",
+    "gst-recon @ git+https://github.com/Rihu20/gst-recon",
+    "gstr1-builder @ git+https://github.com/Rihu20/gstr1-builder",
+    "india-fy @ git+https://github.com/Rihu20/india-fy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+tally-compliance-mcp = "tally_compliance_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/Rihu20/tally-compliance-mcp"
+Issues = "https://github.com/Rihu20/tally-compliance-mcp/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tally_compliance_mcp = ["data/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
